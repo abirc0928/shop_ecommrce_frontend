@@ -5,9 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 
-import { api } from "@/lib/api";
 import CategoryForm from "@/components/admin/categories/CategoryForm";
-import { clearCategoryCache } from "@/lib/categoryCache";
 
 const CreateCategoryPage = () => {
     const router = useRouter();
@@ -24,12 +22,23 @@ const CreateCategoryPage = () => {
 
         const fetchCategories = async () => {
             try {
-                const response = await api.get(
-                    "/admin/categories?per_page=100"
+                const response = await fetch(
+                    "/api/admin/categories?per_page=100",
+                    {
+                        cache: "no-store",
+                    }
                 );
 
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Failed to load categories."
+                    );
+                }
+
                 if (active) {
-                    setCategories(response.data?.data || []);
+                    setCategories(result.data?.data || []);
                 }
             } catch (error) {
                 if (active) {
@@ -58,6 +67,7 @@ const CreateCategoryPage = () => {
             setValidationErrors({});
 
             const data = new FormData();
+
             data.append("name", formData.name);
             data.append("slug", formData.slug);
             data.append("parent_id", formData.parent_id);
@@ -68,9 +78,25 @@ const CreateCategoryPage = () => {
                 data.append("image", formData.image);
             }
 
-            await api.post("/admin/categories", data);
-            clearCategoryCache();
+            const response = await fetch("/api/admin/categories", {
+                method: "POST",
+                body: data,
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                const error = new Error(
+                    result.message || "Failed to create category."
+                );
+
+                error.errors = result.errors || null;
+
+                throw error;
+            }
+
             toast.success("Category created successfully!");
+
             router.push("/admin/categories");
 
         } catch (error) {
@@ -78,7 +104,9 @@ const CreateCategoryPage = () => {
                 setValidationErrors(error.errors);
                 toast.error("Please fix the highlighted fields.");
             } else {
-                toast.error(error.message || "Failed to create category.");
+                toast.error(
+                    error.message || "Failed to create category."
+                );
             }
         } finally {
             setLoading(false);

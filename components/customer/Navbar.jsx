@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import React from 'react'
-import LoginLogout from './loginLogout'
+import LoginLogout from './LoginLogout'
 
 const Navbar = () => {
     return (
@@ -64,6 +64,9 @@ const Navbar = () => {
                     </button>
 
                     <LoginLogout />
+                    {/* <div className="text-red-600 font-bold">
+                        LOGIN LOGOUT COMPONENT TEST
+                    </div> */}
                 </div>
             </div>
         </header>

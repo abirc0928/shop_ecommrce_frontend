@@ -1,20 +1,49 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 
-
 export default function LoginLogout() {
+
+    console.log("LoginLogout component rendered");
     const router = useRouter();
+
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [checking, setChecking] = useState(true);
+
+    const requestId = useRef(0);
 
     useEffect(() => {
-        const updateAuth = () => {
-            const token = localStorage.getItem("auth_token");
-            setIsLoggedIn(Boolean(token));
+        let active = true;
+
+        const updateAuth = async () => {
+            const currentRequest = ++requestId.current;
+
+            try {
+                const response = await fetch("/api/auth/me", {
+                    cache: "no-store",
+                });
+
+                const result = await response.json();
+                console.log("Auth API Response:", result);
+                console.log("Authenticated:", result.authenticated);
+
+
+                if (active && currentRequest === requestId.current) {
+                    setIsLoggedIn(result.authenticated === true);
+                }
+            } catch (error) {
+                if (active && currentRequest === requestId.current) {
+                    setIsLoggedIn(false);
+                }
+            } finally {
+                if (active && currentRequest === requestId.current) {
+                    setChecking(false);
+                }
+            }
         };
 
         updateAuth();
@@ -22,19 +51,37 @@ export default function LoginLogout() {
         window.addEventListener("auth-change", updateAuth);
 
         return () => {
+            active = false;
             window.removeEventListener("auth-change", updateAuth);
         };
     }, []);
 
-    const handleLogout = () => {
-        localStorage.removeItem("auth_token");
+    const handleLogout = async () => {
+        try {
+            const response = await fetch("/api/auth/logout", {
+                method: "POST",
+            });
 
-        window.dispatchEvent(new Event("auth-change"));
+            if (!response.ok) {
+                throw new Error("Logout failed.");
+            }
 
-        toast.success("Logout successful!");
+            setIsLoggedIn(false);
 
-        router.push("/");
+            window.dispatchEvent(new Event("auth-change"));
+
+            toast.success("Logout successful!");
+
+            router.push("/");
+            router.refresh();
+        } catch (error) {
+            toast.error(error.message || "Logout failed.");
+        }
     };
+
+    if (checking) {
+        return null;
+    }
 
     return (
         <div>
@@ -45,7 +92,6 @@ export default function LoginLogout() {
                     aria-label="Logout"
                     title="Logout"
                 >
-                    {/* Logout Icon */}
                     <svg
                         width="24"
                         height="24"
@@ -63,7 +109,6 @@ export default function LoginLogout() {
                 </button>
             ) : (
                 <Link href="/login" aria-label="Account" scroll={false}>
-                    {/* Account Icon */}
                     <svg
                         width="24"
                         height="24"

@@ -123,14 +123,27 @@ const managementItems = [
 const Sidebar = () => {
     const router = useRouter();
 
-    const handleLogout = () => {
-        localStorage.removeItem("auth_token");
 
-        window.dispatchEvent(new Event("auth-change"));
+    const handleLogout = async () => {
+        try {
+            const response = await fetch("/api/auth/logout", {
+                method: "POST",
+            });
 
-        toast.success("Logout successful!");
+            if (!response.ok) {
+                throw new Error("Logout failed.");
+            }
 
-        router.replace("/login");
+            window.dispatchEvent(new Event("auth-change"));
+
+            toast.success("Logout successful!");
+
+            router.replace("/login");
+            router.refresh();
+
+        } catch (error) {
+            toast.error(error.message || "Logout failed.");
+        }
     };
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [activeMenu, setActiveMenu] = useState("Dashboard");

@@ -121,7 +121,7 @@ const TopNavber = () => {
                         {activeMenu}
                     </h2>
                     <p className="hidden text-xs text-gray-400 sm:block">
-                        Welcome back! Here's what's happening today.
+                        Welcome back! Here&apos;s what&apos;s happening today.
                     </p>
                 </div>
             </div>

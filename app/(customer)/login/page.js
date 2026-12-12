@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import FormField from "@/components/auth/FormField";
-import { api } from "@/lib/api";
+// import { api } from "@/lib/api";
 import { toast } from "react-toastify";
 
 
@@ -41,37 +41,43 @@ export default function LoginPage() {
             const formData = new FormData(e.currentTarget);
             const loginData = Object.fromEntries(formData.entries());
 
-            const response = await api.post("/auth/login", loginData);
+            const response = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(loginData),
+            });
 
-            const { token, account_type } = response.data;
+            const result = await response.json();
 
-            if (!token) {
-                throw new Error("Authentication token not found.");
+            if (!response.ok) {
+                throw new Error(result.message || "Login failed.");
             }
+
+            const { account_type } = result.data;
 
             if (!["customer", "admin"].includes(account_type)) {
                 throw new Error("Invalid account type.");
             }
 
-            localStorage.setItem("auth_token", token);
-
-            console.log("Dispatching auth-change");
-
             window.dispatchEvent(new Event("auth-change"));
+
+            toast.success("Login successful!");
 
             if (account_type === "customer") {
                 router.push("/");
             } else {
                 router.push("/admin");
             }
-            toast.success("Login successful!");
+
         } catch (error) {
             setError(error.message || "Login failed. Please try again.");
         } finally {
             setLoading(false);
         }
     };
-
 
     return (
         <main className="flex min-h-[75vh] items-center justify-center bg-[#F2F0F1] px-4 py-12">
@@ -115,7 +121,7 @@ export default function LoginPage() {
                 </form>
 
                 <p className="mt-7 text-center text-sm text-black/60">
-                    Don't have an account?{" "}
+                    Don&apos;t have an account?
                     <Link
                         href="/register"
                         className="font-semibold text-black underline"

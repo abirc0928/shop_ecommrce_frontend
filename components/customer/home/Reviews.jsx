@@ -56,7 +56,7 @@ const Reviews = () => {
                         </p>
 
                         <p className="mt-2 text-black/60">
-                            "{review.review}"
+                            &quot;{review.review}&quot;
                         </p>
                     </article>
                 ))}

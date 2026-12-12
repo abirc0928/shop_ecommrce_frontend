@@ -4,9 +4,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { api } from "@/lib/api";
+
 import CategoryForm from "@/components/admin/categories/CategoryForm";
-import { clearCategoryCache } from "@/lib/categoryCache";
 
 const EditCategoryPage = () => {
     const params = useParams();
@@ -20,6 +19,7 @@ const EditCategoryPage = () => {
     const [validationErrors, setValidationErrors] = useState({});
     const [pageError, setPageError] = useState("");
 
+    // Fetch category and parent categories
     useEffect(() => {
         let active = true;
 
@@ -27,13 +27,32 @@ const EditCategoryPage = () => {
             try {
                 const [categoryResponse, categoriesResponse] =
                     await Promise.all([
-                        api.get(`/admin/categories/${id}`),
-                        api.get("/admin/categories?per_page=100"),
+                        fetch(`/api/admin/categories/${id}`, {
+                            cache: "no-store",
+                        }),
+                        fetch("/api/admin/categories?per_page=100", {
+                            cache: "no-store",
+                        }),
                     ]);
+
+                const categoryResult = await categoryResponse.json();
+                const categoriesResult = await categoriesResponse.json();
+
+                if (!categoryResponse.ok) {
+                    throw new Error(
+                        categoryResult.message || "Failed to load category."
+                    );
+                }
+
+                if (!categoriesResponse.ok) {
+                    throw new Error(
+                        categoriesResult.message || "Failed to load categories."
+                    );
+                }
 
                 if (!active) return;
 
-                const categoryData = categoryResponse.data;
+                const categoryData = categoryResult.data;
 
                 setCategory({
                     ...categoryData,
@@ -42,7 +61,8 @@ const EditCategoryPage = () => {
                         : null,
                 });
 
-                setCategories(categoriesResponse.data?.data || []);
+                setCategories(categoriesResult.data?.data || []);
+
             } catch (error) {
                 if (active) {
                     setPageError(
@@ -63,6 +83,7 @@ const EditCategoryPage = () => {
         };
     }, [id]);
 
+    // Update category
     const handleSubmit = async (formData) => {
         try {
             setLoading(true);
@@ -76,15 +97,38 @@ const EditCategoryPage = () => {
             data.append("parent_id", formData.parent_id);
             data.append("description", formData.description);
             data.append("status", formData.status ? "1" : "0");
-            data.append("remove_image", formData.remove_image ? "1" : "0");
+            data.append(
+                "remove_image",
+                formData.remove_image ? "1" : "0"
+            );
+
             if (formData.image instanceof File) {
                 data.append("image", formData.image);
             }
 
-            await api.post(`/admin/categories/${id}`, data);
-            clearCategoryCache();
+            const response = await fetch(
+                `/api/admin/categories/${id}`,
+                {
+                    method: "POST",
+                    body: data,
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                const error = new Error(
+                    result.message || "Failed to update category."
+                );
+
+                error.errors = result.errors || null;
+
+                throw error;
+            }
+
             toast.success("Category updated successfully!");
             router.push("/admin/categories");
+
         } catch (error) {
             if (error.errors) {
                 setValidationErrors(error.errors);
@@ -125,6 +169,7 @@ const EditCategoryPage = () => {
                 <h1 className="text-2xl font-bold text-gray-900">
                     Edit Category
                 </h1>
+
                 <p className="mt-1 mb-5 text-sm text-gray-500">
                     Update the information of your category.
                 </p>

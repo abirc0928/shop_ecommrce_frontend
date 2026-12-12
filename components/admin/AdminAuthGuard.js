@@ -3,7 +3,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
 
 const AdminAuthGuard = ({ children }) => {
     const router = useRouter();
@@ -13,17 +12,19 @@ const AdminAuthGuard = ({ children }) => {
         let active = true;
 
         const checkAdmin = async () => {
-            const token = localStorage.getItem("auth_token");
-
-            if (!token) {
-                router.replace("/login");
-                return;
-            }
-
             try {
-                const response = await api.get("/auth/me");
+                const response = await fetch("/api/auth/me", {
+                    cache: "no-store",
+                });
 
-                const roles = response.data?.roles || [];
+                const result = await response.json();
+
+                if (!result.authenticated) {
+                    router.replace("/login");
+                    return;
+                }
+
+                const roles = result.data?.roles || [];
 
                 if (!roles.includes("admin")) {
                     router.replace("/");
@@ -34,8 +35,6 @@ const AdminAuthGuard = ({ children }) => {
                     setAuthorized(true);
                 }
             } catch (error) {
-                localStorage.removeItem("auth_token");
-                window.dispatchEvent(new Event("auth-change"));
                 router.replace("/login");
             }
         };

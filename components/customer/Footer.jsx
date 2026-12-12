@@ -15,7 +15,7 @@ const Footer = () => {
                         </a>
 
                         <p className="mt-4 text-sm text-black/60">
-                            We have clothes that suits your style and which you're proud to wear.
+                            We have clothes that suits your style and which you&apos;re proud to wear.
                             From women to men.
                         </p>
 

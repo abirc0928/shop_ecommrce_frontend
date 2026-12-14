@@ -1,0 +1,418 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+    faPlus,
+    faTrash,
+    faBoxOpen,
+    faCircleCheck,
+    faCircleXmark,
+    faWarehouse,
+} from "@fortawesome/free-solid-svg-icons";
+
+import { createPortal } from "react-dom";
+import { toast } from "react-toastify";
+
+import DataTable from "@/components/admin/common/DataTable";
+import SummaryCard from "@/components/admin/common/SummaryCard";
+import ProductColumns from "@/components/admin/products/ProductColumns";
+
+const formatProducts = (products) => {
+    return (products || []).map((product) => {
+        const variants = product.variants || [];
+
+        const prices = variants.map((variant) =>
+            Number(variant.price)
+        );
+
+        const totalStock = variants.reduce(
+            (total, variant) => total + Number(variant.stock || 0),
+            0
+        );
+
+        const primaryImage =
+            product.images?.find((image) => image.is_primary) ||
+            product.images?.[0];
+
+        return {
+            id: product.id,
+            slug: product.slug,
+            name: product.name,
+            category: product.category?.name || "Uncategorized",
+            price: prices.length ? Math.min(...prices) : 0,
+            stock: totalStock,
+            image: primaryImage?.image || null,
+            createdAt: product.created_at
+                ? new Date(product.created_at).toLocaleDateString(
+                    "en-GB",
+                    {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                    }
+                )
+                : "N/A",
+            status: product.status,
+        };
+    });
+};
+
+const ProductTable = ({
+    initialProducts = [],
+    initialPagination,
+    initialError = "",
+}) => {
+    const [productsData, setProductsData] = useState(initialProducts);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(initialError);
+    const [pagination, setPagination] = useState(initialPagination);
+
+    const [search, setSearch] = useState("");
+    const [appliedSearch, setAppliedSearch] = useState("");
+    const [filterValue, setFilterValue] = useState("all");
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const [selectedProduct, setSelectedProduct] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+
+    // Search debounce
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setAppliedSearch(search.trim());
+        }, 400);
+
+        return () => clearTimeout(timer);
+    }, [search]);
+
+    // Reset page when search or filter changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [appliedSearch, filterValue]);
+
+    // Fetch products through Next.js API
+
+    const fetchProducts = async () => {
+        const params = new URLSearchParams({
+            page: String(currentPage),
+            per_page: "5",
+        });
+
+        if (appliedSearch) {
+            params.set("search", appliedSearch);
+        }
+
+        if (filterValue !== "all") {
+            params.set(
+                "status",
+                filterValue === "active" ? "1" : "0"
+            );
+        }
+
+        try {
+            setLoading(true);
+            setError("");
+
+            const response = await fetch(
+                `/api/admin/products?${params.toString()}`,
+                { cache: "no-store" }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Failed to load products."
+                );
+            }
+
+            setProductsData(formatProducts(result.data || []));
+
+            setPagination({
+                currentPage: result.meta?.current_page || 1,
+                totalPages: result.meta?.last_page || 1,
+                total: result.meta?.total || 0,
+                from: result.meta?.from || 0,
+                to: result.meta?.to || 0,
+            });
+
+        } catch (error) {
+            setError(error.message || "Failed to load products.");
+            setProductsData([]);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+
+    useEffect(() => {
+        fetchProducts();
+    }, [currentPage, appliedSearch, filterValue]);
+    // Summary calculations
+    const activeCount = productsData.filter(
+        (product) => product.status
+    ).length;
+
+    const inactiveCount = productsData.length - activeCount;
+
+    const totalStock = productsData.reduce(
+        (total, product) => total + product.stock,
+        0
+    );
+
+    // Filter handler
+    const handleFilterChange = (value) => {
+        setFilterValue(value);
+    };
+
+    // Delete handler
+    const handleDelete = async () => {
+        if (!selectedProduct) return;
+
+        try {
+            setDeleting(true);
+
+            const response = await fetch(
+                `/api/admin/products/${encodeURIComponent(selectedProduct.slug)}`,
+                {
+                    method: "DELETE",
+                    cache: "no-store",
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Failed to delete product."
+                );
+            }
+
+            toast.success("Product deleted successfully!");
+
+            setSelectedProduct(null);
+
+            // Refresh product list
+            const params = new URLSearchParams({
+                page: String(currentPage),
+                per_page: "5",
+            });
+
+            if (appliedSearch) {
+                params.set("search", appliedSearch);
+            }
+
+            if (filterValue !== "all") {
+                params.set(
+                    "status",
+                    filterValue === "active" ? "1" : "0"
+                );
+            }
+
+            const refreshResponse = await fetch(
+                `/api/admin/products?${params.toString()}`,
+                { cache: "no-store" }
+            );
+
+            const refreshResult = await refreshResponse.json();
+
+            if (!refreshResponse.ok) {
+                throw new Error(
+                    refreshResult.message || "Failed to refresh products."
+                );
+            }
+
+            // If current page becomes empty, go to previous page
+            if (
+                (refreshResult.data || []).length === 0 &&
+                currentPage > 1
+            ) {
+                setCurrentPage((prev) => prev - 1);
+                return;
+            }
+
+            setProductsData(formatProducts(refreshResult.data || []));
+
+            setPagination({
+                currentPage: refreshResult.meta?.current_page || 1,
+                totalPages: refreshResult.meta?.last_page || 1,
+                total: refreshResult.meta?.total || 0,
+                from: refreshResult.meta?.from || 0,
+                to: refreshResult.meta?.to || 0,
+            });
+
+        } catch (error) {
+            toast.error(error.message || "Failed to delete product.");
+        } finally {
+            setDeleting(false);
+        }
+    };
+    
+    return (
+        <div className="space-y-6">
+
+            {/* Page Header */}
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h1 className="text-2xl font-bold text-gray-900">
+                        Products
+                    </h1>
+
+                    <p className="mt-1 text-sm text-gray-500">
+                        Manage your products, prices and inventory.
+                    </p>
+                </div>
+
+                <Link
+                    href="/admin/products/create"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-gray-900 px-5 text-sm font-semibold text-white transition hover:bg-black"
+                >
+                    <FontAwesomeIcon icon={faPlus} />
+                    Add Product
+                </Link>
+            </div>
+
+            {/* Summary Cards */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+                <SummaryCard
+                    title="Total Products"
+                    value={pagination?.total || 0}
+                    icon={faBoxOpen}
+                    iconBg="bg-blue-50"
+                    iconColor="text-blue-600"
+                />
+
+                <SummaryCard
+                    title="Active Products"
+                    value={activeCount}
+                    icon={faCircleCheck}
+                    iconBg="bg-green-50"
+                    iconColor="text-green-600"
+                />
+
+                <SummaryCard
+                    title="Inactive Products"
+                    value={inactiveCount}
+                    icon={faCircleXmark}
+                    iconBg="bg-red-50"
+                    iconColor="text-red-600"
+                />
+
+                <SummaryCard
+                    title="Total Stock"
+                    value={totalStock}
+                    icon={faWarehouse}
+                    iconBg="bg-purple-50"
+                    iconColor="text-purple-600"
+                />
+
+            </div>
+
+            {/* Error State */}
+            {!loading && error && (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-5">
+                    <p className="text-sm font-medium text-red-600">
+                        {error}
+                    </p>
+                </div>
+            )}
+
+            {/* Data Table */}
+            {!error && (
+                <DataTable
+                    columns={ProductColumns(setSelectedProduct)}
+                    data={productsData}
+                    rowKey="id"
+
+                    search={search}
+                    onSearchChange={setSearch}
+                    searchPlaceholder="Search products..."
+
+                    filter={{
+                        options: [
+                            { label: "All Status", value: "all" },
+                            { label: "Active", value: "active" },
+                            { label: "Inactive", value: "inactive" },
+                        ],
+                    }}
+                    filterValue={filterValue}
+                    onFilterChange={handleFilterChange}
+
+                    currentPage={pagination?.currentPage || 1}
+                    totalPages={pagination?.totalPages || 1}
+                    total={pagination?.total || 0}
+                    from={pagination?.from || 0}
+                    to={pagination?.to || 0}
+                    onPageChange={setCurrentPage}
+
+                    loading={loading}
+                    itemLabel="products"
+                    emptyTitle="No products found"
+                    emptyDescription="Try changing your search or filter."
+                    emptyIcon={faBoxOpen}
+                />
+            )}
+
+            {/* Delete Confirmation Modal */}
+            {selectedProduct &&
+                createPortal(
+                    <div
+                        className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/40 p-4"
+                        onClick={() =>
+                            !deleting && setSelectedProduct(null)
+                        }
+                    >
+                        <div
+                            className="relative w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+                                <FontAwesomeIcon
+                                    icon={faTrash}
+                                    className="text-lg"
+                                />
+                            </div>
+
+                            <h2 className="mt-4 text-lg font-bold text-gray-900">
+                                Delete Product?
+                            </h2>
+
+                            <p className="mt-2 text-sm leading-6 text-gray-500">
+                                Are you sure you want to delete{" "}
+                                <span className="font-semibold text-gray-800">
+                                    {selectedProduct.name}
+                                </span>
+                                ? This action cannot be undone.
+                            </p>
+
+                            <div className="mt-6 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    disabled={deleting}
+                                    onClick={() => setSelectedProduct(null)}
+                                    className="h-10 rounded-lg border border-gray-200 px-4 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+                                >
+                                    Cancel
+                                </button>
+
+                                <button
+                                    type="button"
+                                    disabled={deleting}
+                                    onClick={handleDelete}
+                                    className="h-10 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {deleting ? "Deleting..." : "Yes, Delete"}
+                                </button>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body
+                )}
+        </div>
+    );
+};
+
+export default ProductTable;

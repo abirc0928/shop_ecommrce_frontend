@@ -21,7 +21,6 @@ const CategoryForm = ({
     loading = false,
     errors = {},
 }) => {
-    console.log("Initial image:", initialData?.image);
     const isEdit = Boolean(initialData);
 
     const [formData, setFormData] = useState({

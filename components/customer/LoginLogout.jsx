@@ -8,7 +8,6 @@ import { toast } from "react-toastify";
 
 export default function LoginLogout() {
 
-    console.log("LoginLogout component rendered");
     const router = useRouter();
 
     const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -28,9 +27,7 @@ export default function LoginLogout() {
                 });
 
                 const result = await response.json();
-                console.log("Auth API Response:", result);
-                console.log("Authenticated:", result.authenticated);
-
+       
 
                 if (active && currentRequest === requestId.current) {
                     setIsLoggedIn(result.authenticated === true);

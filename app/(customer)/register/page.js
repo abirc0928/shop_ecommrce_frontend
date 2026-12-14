@@ -33,7 +33,6 @@ export default function RegisterPage() {
 
             const response = await api.post("/auth/register", regData);
 
-            console.log(response)
             if(response.status){
                 toast.success('Account Created successful!')
                 router.push('/login')

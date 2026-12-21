@@ -33,6 +33,11 @@ const ProductForm = ({
             ? String(initialData.category_id)
             : "",
         description: initialData?.description || "",
+        discount_type: initialData?.discount_type || "",
+        discount_value:
+            initialData?.discount_value != null
+                ? String(initialData.discount_value)
+                : "",
         status: Boolean(initialData?.status ?? true),
 
         // New uploaded images
@@ -60,15 +65,20 @@ const ProductForm = ({
     });
 
     // Handle basic input changes
+
     const handleChange = (e) => {
         const { name, value } = e.target;
 
         setFormData((prev) => ({
             ...prev,
             [name]: value,
+
+            // Clear discount value when discount type changes
+            ...(name === "discount_type" && {
+                discount_value: "",
+            }),
         }));
     };
-
     // Handle status change
     const handleStatusChange = (e) => {
         setFormData((prev) => ({
@@ -176,6 +186,37 @@ const ProductForm = ({
                         />
                     </div>
 
+                    {/* Discount Type */}
+                    <FormSelect
+                        label="Discount Type"
+                        name="discount_type"
+                        value={formData.discount_type}
+                        onChange={handleChange}
+                        placeholder="Select discount type"
+                        options={[
+                            { label: "Percentage (%)", value: "percentage" },
+                            { label: "Fixed Amount (৳)", value: "fixed" },
+                        ]}
+                        error={errors?.discount_type?.[0]}
+                    />
+
+                    <FormInput
+                        label={
+                            formData.discount_type === "percentage"
+                                ? "Discount Percentage (%)"
+                                : "Discount Amount (৳)"
+                        }
+                        name="discount_value"
+                        inputType="number"
+                        value={formData.discount_value}
+                        onChange={handleChange}
+                        placeholder={
+                            formData.discount_type === "percentage"
+                                ? "Enter percentage (e.g. 20)"
+                                : "Enter amount (e.g. 200)"
+                        }
+                        error={errors?.discount_value?.[0]}
+                    />
                 </div>
             </div>
 

@@ -49,15 +49,39 @@ const ProductColumns = (onDelete) => [
         ),
     },
     {
+        key: "discount",
+        label: "Discount",
+        render: (product) => {
+            const hasDiscount =
+                product.discount_type &&
+                Number(product.discount_value) > 0;
+
+            if (!hasDiscount) {
+                return (
+                    <span className="text-sm text-gray-400">
+                        No Discount
+                    </span>
+                );
+            }
+
+            return (
+                <span className="inline-flex items-center rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
+                    {product.discount_type === "percentage"
+                        ? `${Number(product.discount_value)}% OFF`
+                        : `৳${Number(product.discount_value).toLocaleString("en-BD")} OFF`}
+                </span>
+            );
+        },
+    },
+    {
         key: "stock",
         label: "Stock",
         render: (product) => (
             <span
-                className={`text-sm font-semibold ${
-                    product.stock > 0
+                className={`text-sm font-semibold ${product.stock > 0
                         ? "text-gray-700"
                         : "text-red-600"
-                }`}
+                    }`}
             >
                 {product.stock}
             </span>
@@ -93,11 +117,10 @@ const ProductColumns = (onDelete) => [
         label: "Status",
         render: (product) => (
             <span
-                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
-                    product.status
+                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${product.status
                         ? "bg-green-50 text-green-700"
                         : "bg-red-50 text-red-600"
-                }`}
+                    }`}
             >
                 {product.status ? "Active" : "Inactive"}
             </span>

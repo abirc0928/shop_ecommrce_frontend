@@ -73,6 +73,8 @@ const CreateProductPage = () => {
             data.append("category_id", formData.category_id);
             data.append("description", formData.description);
             data.append("status", formData.status ? "1" : "0");
+            data.append("discount_type", formData.discount_type || "");
+            data.append("discount_value", formData.discount_value || "");
 
             // Append product variants
             formData.variants.forEach((variant, index) => {

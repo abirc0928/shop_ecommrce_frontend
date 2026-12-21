@@ -44,6 +44,9 @@ const formatProducts = (products) => {
             category: product.category?.name || "Uncategorized",
             price: prices.length ? Math.min(...prices) : 0,
             stock: totalStock,
+            // Discount information
+            discount_type: product.discount_type,
+            discount_value: product.discount_value,
             image: primaryImage?.image || null,
             createdAt: product.created_at
                 ? new Date(product.created_at).toLocaleDateString(
@@ -249,7 +252,7 @@ const ProductTable = ({
             setDeleting(false);
         }
     };
-    
+
     return (
         <div className="space-y-6">
 

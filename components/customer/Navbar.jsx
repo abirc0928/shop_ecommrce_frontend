@@ -18,7 +18,7 @@ const Navbar = () => {
                 </Link>
 
                 <nav className="hidden items-center gap-6 text-base md:flex">
-                    <Link href="/shop" className="flex items-center gap-1">
+                    <Link href="/products" className="flex items-center gap-1">
                         Shop
                         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">
                             <path d="M2 4l4 4 4-4" />

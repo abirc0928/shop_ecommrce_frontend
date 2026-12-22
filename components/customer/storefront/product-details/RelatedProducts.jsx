@@ -17,6 +17,7 @@ const RelatedProducts = ({ currentProduct }) => {
                 setProducts([]);
 
                 if (!currentProduct?.category_id) {
+                    setIsLoading(false);
                     return;
                 }
 

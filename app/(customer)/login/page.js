@@ -2,12 +2,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import FormField from "@/components/auth/FormField";
-// import { api } from "@/lib/api";
 import { toast } from "react-toastify";
-
 
 const fields = [
     {
@@ -26,10 +24,10 @@ const fields = [
 
 export default function LoginPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
 
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
-
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -66,8 +64,18 @@ export default function LoginPage() {
 
             toast.success("Login successful!");
 
+            // Get redirect URL from query parameter
+            const redirectUrl = searchParams.get("redirect");
+
+            // Allow only safe internal paths
+            const isSafeRedirect =
+                redirectUrl &&
+                redirectUrl.startsWith("/") &&
+                !redirectUrl.startsWith("//") &&
+                !redirectUrl.includes("\\");
+
             if (account_type === "customer") {
-                router.push("/");
+                router.push(isSafeRedirect ? redirectUrl : "/");
             } else {
                 router.push("/admin");
             }
@@ -123,7 +131,11 @@ export default function LoginPage() {
                 <p className="mt-7 text-center text-sm text-black/60">
                     Don&apos;t have an account?
                     <Link
-                        href="/register"
+                        href={
+                            searchParams.get("redirect")
+                                ? `/register?redirect=${encodeURIComponent(searchParams.get("redirect"))}`
+                                : "/register"
+                        }
                         className="font-semibold text-black underline"
                     >
                         Sign Up

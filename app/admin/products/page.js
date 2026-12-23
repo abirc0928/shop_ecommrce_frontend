@@ -70,12 +70,12 @@ export default async function ProductsPage() {
     }
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8">
+        <>
             <ProductTable
                 initialProducts={initialProducts}
                 initialPagination={initialPagination}
                 initialError={initialError}
             />
-        </div>
+        </>
     );
 }

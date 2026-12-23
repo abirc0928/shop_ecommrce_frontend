@@ -16,7 +16,10 @@ export default function AdminLayout({ children }) {
 
                 <div className="min-h-screen lg:pl-[260px]">
                     <TopNavbar />
-                    {children}
+                    <div className="p-4 sm:p-6 lg:p-8">
+                        {children}
+                    </div>
+
                 </div>
             </div>
         </AdminAuthGuard>

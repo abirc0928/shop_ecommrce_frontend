@@ -164,7 +164,7 @@ const EditCategoryPage = () => {
     }
 
     return (
-        <div className="px-10 py-8">
+        <>
             <div>
                 <h1 className="text-2xl font-bold text-gray-900">
                     Edit Category
@@ -182,7 +182,7 @@ const EditCategoryPage = () => {
                 loading={loading}
                 errors={validationErrors}
             />
-        </div>
+        </>
     );
 };
 

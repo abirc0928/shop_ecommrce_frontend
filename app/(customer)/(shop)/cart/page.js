@@ -8,13 +8,11 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faShoppingBag,
     faArrowLeft,
-    faSpinner,
-    faTrash,
-    faMinus,
-    faPlus,
 } from "@fortawesome/free-solid-svg-icons";
-import CartSkeleton from "@/components/customer/storefront/CartSkeleton";
 
+import CartSkeleton from "@/components/customer/storefront/cart/CartSkeleton";
+import CartItems from "@/components/customer/storefront/cart/CartItems";
+import CartSummary from "@/components/customer/storefront/cart/CartSummary";
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL?.replace(
     /\/api\/v1\/?$/,
@@ -24,17 +22,37 @@ const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL?.replace(
 const CartPage = () => {
     const router = useRouter();
 
+    // Cart states.
     const [cartItems, setCartItems] = useState([]);
+
+    const [summary, setSummary] = useState({
+        subtotal: 0,
+        coupon_discount: 0,
+        delivery_fee: 0,
+        total: 0,
+    });
+
+    const [coupon, setCoupon] = useState(null);
+    const [couponCode, setCouponCode] = useState("");
+    const [couponError, setCouponError] = useState("");
+
+    // Loading states.
     const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState("");
+    const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+    const [isRemovingCoupon, setIsRemovingCoupon] = useState(false);
 
     const [updatingItemId, setUpdatingItemId] = useState(null);
     const [removingItemId, setRemovingItemId] = useState(null);
 
-    // Fetch cart items
-    const fetchCart = useCallback(async (signal) => {
+    const [error, setError] = useState("");
+
+    // Fetch cart data.
+    const fetchCart = useCallback(async (signal, showLoading = false) => {
         try {
-            setIsLoading(true);
+            if (showLoading) {
+                setIsLoading(true);
+            }
+
             setError("");
 
             const response = await fetch("/api/cart/items", {
@@ -51,76 +69,86 @@ const CartPage = () => {
                 return;
             }
 
-            const result = await response.json();
+            const result = await response.json().catch(() => null);
 
-            if (!response.ok || !result.status) {
-                throw new Error(
-                    result.message || "Failed to load cart."
-                );
+            if (!response.ok || !result?.status) {
+                throw new Error(result?.message || "Failed to load cart.");
             }
 
-            setCartItems(result.data?.items || []);
+            const cart = result.data;
+
+            setCartItems(cart?.items || []);
+            setCoupon(cart?.coupon || null);
+
+            setSummary({
+                subtotal: Number(cart?.summary?.subtotal || 0),
+                coupon_discount: Number(cart?.summary?.coupon_discount || 0),
+                delivery_fee: Number(cart?.summary?.delivery_fee || 0),
+                total: Number(cart?.summary?.total || 0),
+            });
 
         } catch (error) {
             if (error.name !== "AbortError") {
                 setError(error.message || "Something went wrong.");
             }
         } finally {
-            if (!signal.aborted) {
+            if (!signal?.aborted && showLoading) {
                 setIsLoading(false);
             }
         }
     }, [router]);
 
-    // Initial cart fetch
+    // Initial cart fetch.
     useEffect(() => {
         const controller = new AbortController();
 
-        fetchCart(controller.signal);
+        fetchCart(controller.signal, true);
 
         return () => controller.abort();
     }, [fetchCart]);
 
-    // Update quantity
+    // Listen for cart updates.
+    useEffect(() => {
+        const handleCartUpdate = () => fetchCart();
+
+        window.addEventListener("cart-updated", handleCartUpdate);
+
+        return () => {
+            window.removeEventListener("cart-updated", handleCartUpdate);
+        };
+    }, [fetchCart]);
+
+    // Update quantity.
     const updateQuantity = async (itemId, quantity) => {
-        if (quantity < 1) return;
+        if (quantity < 1 || updatingItemId !== null) return;
 
         try {
             setUpdatingItemId(itemId);
             setError("");
 
-            const response = await fetch(
-                `/api/cart/items/${itemId}`,
-                {
-                    method: "PATCH",
-                    headers: {
-                        Accept: "application/json",
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ quantity }),
-                }
-            );
+            const response = await fetch(`/api/cart/items/${itemId}`, {
+                method: "PATCH",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ quantity }),
+            });
+
+            const result = await response.json().catch(() => null);
 
             if (response.status === 401) {
                 router.push("/login?redirect=%2Fcart");
                 return;
             }
 
-            const result = await response.json();
-
-            if (!response.ok || !result.status) {
+            if (!response.ok || !result?.status) {
                 throw new Error(
-                    result.message || "Failed to update quantity."
+                    result?.errors
+                        ? Object.values(result.errors).flat()[0]
+                        : result?.message || "Failed to update quantity."
                 );
             }
-
-            setCartItems((prevItems) =>
-                prevItems.map((item) =>
-                    item.id === itemId
-                        ? result.data
-                        : item
-                )
-            );
 
             window.dispatchEvent(new Event("cart-updated"));
 
@@ -131,38 +159,31 @@ const CartPage = () => {
         }
     };
 
-    // Remove cart item
+    // Remove cart item.
     const removeItem = async (itemId) => {
+        if (removingItemId !== null) return;
+
         try {
             setRemovingItemId(itemId);
             setError("");
 
-            const response = await fetch(
-                `/api/cart/items/${itemId}`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        Accept: "application/json",
-                    },
-                }
-            );
+            const response = await fetch(`/api/cart/items/${itemId}`, {
+                method: "DELETE",
+                headers: {
+                    Accept: "application/json",
+                },
+            });
+
+            const result = await response.json().catch(() => null);
 
             if (response.status === 401) {
                 router.push("/login?redirect=%2Fcart");
                 return;
             }
 
-            const result = await response.json();
-
-            if (!response.ok || !result.status) {
-                throw new Error(
-                    result.message || "Failed to remove item."
-                );
+            if (!response.ok || !result?.status) {
+                throw new Error(result?.message || "Failed to remove item.");
             }
-
-            setCartItems((prevItems) =>
-                prevItems.filter((item) => item.id !== itemId)
-            );
 
             window.dispatchEvent(new Event("cart-updated"));
 
@@ -173,81 +194,106 @@ const CartPage = () => {
         }
     };
 
-    // Calculate discounted price
-    const getDiscountedPrice = (variant, product) => {
-        const originalPrice = Number(variant?.price || 0);
-        const discountValue = Number(product?.discount_value || 0);
+    // Apply coupon.
+    const handleApplyCoupon = async (e) => {
+        e.preventDefault();
 
-        if (!product?.discount_type || discountValue <= 0) {
-            return originalPrice;
+        const code = couponCode.trim();
+
+        if (!code || isApplyingCoupon || coupon) return;
+
+        try {
+            setIsApplyingCoupon(true);
+            setCouponError("");
+
+            const response = await fetch("/api/cart/coupon", {
+                method: "POST",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ code }),
+            });
+
+            const result = await response.json().catch(() => null);
+
+            if (response.status === 401) {
+                router.push("/login?redirect=%2Fcart");
+                return;
+            }
+
+            if (!response.ok || !result?.status) {
+                throw new Error(
+                    result?.errors
+                        ? Object.values(result.errors).flat()[0]
+                        : result?.message || "Failed to apply coupon."
+                );
+            }
+
+            setCouponCode("");
+            window.dispatchEvent(new Event("cart-updated"));
+
+        } catch (error) {
+            setCouponError(error.message || "Failed to apply coupon.");
+        } finally {
+            setIsApplyingCoupon(false);
         }
-
-        let discountAmount = 0;
-
-        if (product.discount_type === "percentage") {
-            discountAmount =
-                (originalPrice * discountValue) / 100;
-        } else if (product.discount_type === "fixed") {
-            discountAmount = discountValue;
-        }
-
-        return Math.max(0, originalPrice - discountAmount);
     };
 
-    // Calculate subtotal
-    const subtotal = cartItems.reduce((total, item) => {
-        const variant = item.product_variant;
-        const product = variant?.product;
+    // Remove applied coupon.
+    const handleRemoveCoupon = async () => {
+        if (isRemovingCoupon || !coupon) return;
 
-        const price = getDiscountedPrice(variant, product);
+        try {
+            setIsRemovingCoupon(true);
+            setCouponError("");
 
-        return total + price * Number(item.quantity || 0);
-    }, 0);
+            const response = await fetch("/api/cart/coupon", {
+                method: "DELETE",
+                headers: {
+                    Accept: "application/json",
+                },
+            });
 
-    // Calculate total items
+            const result = await response.json().catch(() => null);
+
+            if (response.status === 401) {
+                router.push("/login?redirect=%2Fcart");
+                return;
+            }
+
+            if (!response.ok || !result?.status) {
+                throw new Error(result?.message || "Failed to remove coupon.");
+            }
+
+            window.dispatchEvent(new Event("cart-updated"));
+
+        } catch (error) {
+            setCouponError(error.message || "Failed to remove coupon.");
+        } finally {
+            setIsRemovingCoupon(false);
+        }
+    };
+
+    // Calculate total quantity.
     const totalItems = cartItems.reduce(
-        (total, item) =>
-            total + Number(item.quantity || 0),
+        (total, item) => total + Number(item.quantity || 0),
         0
     );
 
-    // Format currency
-    const formatPrice = (price) => {
-        return `৳${Number(price).toLocaleString("en-BD", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        })}`;
-    };
-
-    // Product image URL
-    const getImageUrl = (image) => {
-        if (!image) {
-            return "/images/product-placeholder.png";
-        }
-
-        if (image.startsWith("http")) {
-            return image;
-        }
-
-        return `${API_ORIGIN}/storage/${image.replace(/^\/+/, "")}`;
-    };
-
-    // Loading
+    // Loading.
     if (isLoading) {
         return <CartSkeleton />;
     }
 
-    // Error
+    // Error.
     if (error && cartItems.length === 0) {
         return (
             <main className="mx-auto max-w-[1240px] px-4 py-20 text-center">
                 <p className="text-red-500">{error}</p>
 
                 <button
-                    onClick={() => {
-                        const controller = new AbortController();
-                        fetchCart(controller.signal);
-                    }}
+                    onClick={() => fetchCart(undefined, true)}
                     className="mt-5 rounded-full bg-black px-8 py-3 text-sm font-semibold text-white"
                 >
                     Try Again
@@ -256,7 +302,7 @@ const CartPage = () => {
         );
     }
 
-    // Empty Cart
+    // Empty cart.
     if (cartItems.length === 0) {
         return (
             <main className="mx-auto flex min-h-[65vh] max-w-[1240px] flex-col items-center justify-center px-4 text-center">
@@ -303,7 +349,7 @@ const CartPage = () => {
                 </span>
             </div>
 
-            {/* Page Heading */}
+            {/* Heading */}
             <h1 className="mb-8 text-3xl font-extrabold uppercase tracking-tight text-gray-900 sm:text-4xl">
                 Your Cart
             </h1>
@@ -311,276 +357,40 @@ const CartPage = () => {
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_400px]">
 
                 {/* Cart Items */}
-                <section className="rounded-2xl border border-gray-200 p-4 sm:p-6">
-
-                    <div className="mb-5 flex items-center justify-between">
-                        <h2 className="text-lg font-bold text-gray-900">
-                            Shopping Items
-                        </h2>
-
-                        <span className="text-sm text-gray-500">
-                            {totalItems} items
-                        </span>
-                    </div>
-
-                    {/* API Error */}
+                <div>
                     {error && (
                         <div className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
                             {error}
                         </div>
                     )}
 
-                    <div className="divide-y divide-gray-200">
-
-                        {cartItems.map((item) => {
-                            const variant = item.product_variant;
-                            const product = variant?.product;
-
-                            if (!product || !variant) return null;
-
-                            const originalPrice = Number(variant.price);
-
-                            const currentPrice = getDiscountedPrice(
-                                variant,
-                                product
-                            );
-
-                            const hasDiscount =
-                                currentPrice < originalPrice;
-
-                            const primaryImage =
-                                product.images?.find(
-                                    (image) => image.is_primary
-                                ) || product.images?.[0];
-
-                            const isUpdating =
-                                updatingItemId === item.id;
-
-                            const isRemoving =
-                                removingItemId === item.id;
-
-                            return (
-                                <div
-                                    key={item.id}
-                                    className="flex gap-4 py-5 first:pt-0 last:pb-0 sm:gap-6"
-                                >
-
-                                    {/* Product Image */}
-                                    <Link
-                                        href={`/products/${product.slug}`}
-                                        className="h-28 w-24 shrink-0 overflow-hidden rounded-xl bg-gray-100 sm:h-36 sm:w-32"
-                                    >
-                                        <img
-                                            src={getImageUrl(primaryImage?.image)}
-                                            alt={product.name}
-                                            className="h-full w-full object-cover"
-                                        />
-                                    </Link>
-
-                                    {/* Product Information */}
-                                    <div className="flex min-w-0 flex-1 flex-col justify-between">
-
-                                        <div>
-                                            <div className="flex items-start justify-between gap-2">
-                                                <Link
-                                                    href={`/products/${product.slug}`}
-                                                    className="line-clamp-2 font-bold text-gray-900 hover:text-gray-600 sm:text-lg"
-                                                >
-                                                    {product.name}
-                                                </Link>
-
-                                                {/* Remove Button */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => removeItem(item.id)}
-                                                    disabled={isRemoving || isUpdating}
-                                                    title="Remove item"
-                                                    aria-label="Remove product"
-                                                    className="shrink-0 text-red-500 transition hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-40"
-                                                >
-                                                    {isRemoving ? (
-                                                        <FontAwesomeIcon
-                                                            icon={faSpinner}
-                                                            spin
-                                                        />
-                                                    ) : (
-                                                        <FontAwesomeIcon icon={faTrash} />
-                                                    )}
-                                                </button>
-                                            </div>
-
-                                            {variant.size && (
-                                                <p className="mt-2 text-sm text-gray-500">
-                                                    Size:{" "}
-                                                    <span className="font-medium text-gray-900">
-                                                        {variant.size}
-                                                    </span>
-                                                </p>
-                                            )}
-
-                                            {variant.color && (
-                                                <p className="mt-1 text-sm text-gray-500">
-                                                    Color:{" "}
-                                                    <span className="font-medium text-gray-900">
-                                                        {variant.color}
-                                                    </span>
-                                                </p>
-                                            )}
-                                        </div>
-
-                                        <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-
-                                            {/* Price */}
-                                            <div>
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-lg font-bold text-gray-900">
-                                                        {formatPrice(currentPrice)}
-                                                    </span>
-
-                                                    {hasDiscount && (
-                                                        <span className="text-sm text-gray-400 line-through">
-                                                            {formatPrice(originalPrice)}
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                <span className="mt-1 block text-xs text-gray-500">
-                                                    Total:{" "}
-                                                    {formatPrice(
-                                                        currentPrice * item.quantity
-                                                    )}
-                                                </span>
-                                            </div>
-
-                                            {/* Quantity Controls */}
-                                            <div className="flex items-center gap-3 rounded-full bg-gray-100 px-3 py-2">
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        updateQuantity(
-                                                            item.id,
-                                                            item.quantity - 1
-                                                        )
-                                                    }
-                                                    disabled={
-                                                        item.quantity <= 1 ||
-                                                        isUpdating ||
-                                                        isRemoving
-                                                    }
-                                                    aria-label="Decrease quantity"
-                                                    className="text-gray-700 transition hover:text-black disabled:cursor-not-allowed disabled:opacity-30"
-                                                >
-                                                    <FontAwesomeIcon icon={faMinus} />
-                                                </button>
-
-                                                <span className="min-w-5 text-center text-sm font-semibold text-gray-900">
-                                                    {isUpdating ? (
-                                                        <FontAwesomeIcon
-                                                            icon={faSpinner}
-                                                            spin
-                                                        />
-                                                    ) : (
-                                                        item.quantity
-                                                    )}
-                                                </span>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        updateQuantity(
-                                                            item.id,
-                                                            item.quantity + 1
-                                                        )
-                                                    }
-                                                    disabled={
-                                                        isUpdating ||
-                                                        isRemoving
-                                                    }
-                                                    aria-label="Increase quantity"
-                                                    className="text-gray-700 transition hover:text-black disabled:cursor-not-allowed disabled:opacity-30"
-                                                >
-                                                    <FontAwesomeIcon icon={faPlus} />
-                                                </button>
-
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-
-                    </div>
-
-                    {/* Continue Shopping */}
-                    <div className="mt-6 border-t border-gray-200 pt-5">
-                        <Link
-                            href="/products"
-                            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-black"
-                        >
-                            <FontAwesomeIcon icon={faArrowLeft} />
-                            Continue Shopping
-                        </Link>
-                    </div>
-                </section>
+                    <CartItems
+                        items={cartItems}
+                        apiOrigin={API_ORIGIN}
+                        updatingItemId={updatingItemId}
+                        removingItemId={removingItemId}
+                        onUpdateQuantity={updateQuantity}
+                        onRemoveItem={removeItem}
+                    />
+                </div>
 
                 {/* Order Summary */}
-                <aside className="rounded-2xl border border-gray-200 p-5 sm:p-6">
+                <CartSummary
+                    summary={summary}
+                    totalItems={totalItems}
+                    coupon={coupon}
+                    couponCode={couponCode}
+                    setCouponCode={(value) => {
+                        setCouponCode(value);
+                        setCouponError("");
+                    }}
+                    couponError={couponError}
+                    isApplyingCoupon={isApplyingCoupon}
+                    isRemovingCoupon={isRemovingCoupon}
+                    onApplyCoupon={handleApplyCoupon}
+                    onRemoveCoupon={handleRemoveCoupon}
+                />
 
-                    <h2 className="mb-6 text-xl font-bold text-gray-900">
-                        Order Summary
-                    </h2>
-
-                    <div className="space-y-4">
-
-                        <div className="flex items-center justify-between">
-                            <span className="text-sm text-gray-500">
-                                Subtotal ({totalItems} items)
-                            </span>
-
-                            <span className="font-semibold text-gray-900">
-                                {formatPrice(subtotal)}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                            <span className="text-sm text-gray-500">
-                                Delivery Fee
-                            </span>
-
-                            <span className="font-semibold text-gray-900">
-                                ৳15.00
-                            </span>
-                        </div>
-
-                        <div className="border-t border-gray-200 pt-4">
-                            <div className="flex items-center justify-between">
-                                <span className="font-semibold text-gray-900">
-                                    Total
-                                </span>
-
-                                <span className="text-xl font-bold text-gray-900">
-                                    {formatPrice(subtotal + 15)}
-                                </span>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <button
-                        type="button"
-                        disabled
-                        className="mt-7 flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-full bg-gray-400 px-6 py-4 text-sm font-semibold text-white"
-                    >
-                        Go to Checkout
-                        <span>→</span>
-                    </button>
-
-                    <p className="mt-4 text-center text-xs text-gray-400">
-                        Checkout functionality will be connected next.
-                    </p>
-
-                </aside>
             </div>
         </main>
     );

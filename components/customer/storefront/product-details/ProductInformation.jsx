@@ -14,19 +14,24 @@ import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
 
 const ProductInformation = ({ product }) => {
-    const variants = product?.variants || [];
     const router = useRouter();
 
+    const variants = product?.variants || [];
+
     const colors = useMemo(() => {
-        return [...new Set(
-            variants.map((variant) => variant.color).filter(Boolean)
-        )];
+        return [
+            ...new Set(
+                variants.map((variant) => variant.color).filter(Boolean)
+            ),
+        ];
     }, [variants]);
 
     const sizes = useMemo(() => {
-        return [...new Set(
-            variants.map((variant) => variant.size).filter(Boolean)
-        )];
+        return [
+            ...new Set(
+                variants.map((variant) => variant.size).filter(Boolean)
+            ),
+        ];
     }, [variants]);
 
     const [selectedColor, setSelectedColor] = useState(colors[0] || "");
@@ -34,25 +39,27 @@ const ProductInformation = ({ product }) => {
     const [quantity, setQuantity] = useState(1);
     const [isAddingToCart, setIsAddingToCart] = useState(false);
 
-    // Find selected variant
+    // Find selected variant.
     const selectedVariant = variants.find((variant) => {
         return (
             (variant.color || "") === selectedColor &&
             (variant.size || "") === selectedSize
         );
-    }) || variants.find((variant) => !variant.color && !variant.size);
+    }) || variants.find(
+        (variant) => !variant.color && !variant.size
+    );
 
-    // Original price
+    // Price information.
     const originalPrice = selectedVariant
         ? Number(selectedVariant.price)
         : 0;
 
-    // Discounted price
     const currentPrice = selectedVariant
-        ? Number(selectedVariant.discounted_price ?? selectedVariant.price)
+        ? Number(
+            selectedVariant.discounted_price ?? selectedVariant.price
+        )
         : 0;
 
-    // Discount information
     const hasDiscount =
         selectedVariant?.has_discount === true ||
         Number(selectedVariant?.discount_amount) > 0;
@@ -72,9 +79,10 @@ const ProductInformation = ({ product }) => {
         }).format(price);
     };
 
-    // Add to Cart API
-
+    // Add product to cart.
     const handleAddToCart = async () => {
+        if (isAddingToCart) return;
+
         if (!selectedVariant) {
             toast.error("Please select a valid product variation.");
             return;
@@ -101,17 +109,16 @@ const ProductInformation = ({ product }) => {
                 },
                 body: JSON.stringify({
                     product_variant_id: selectedVariant.id,
-                    quantity: quantity,
+                    quantity,
                 }),
             });
 
-            const result = await response.json();
+            const result = await response.json().catch(() => null);
 
-            console.log(result);
-
-            // Customer is not authenticated
+            // Customer authentication check.
             if (response.status === 401) {
-                const currentUrl = window.location.pathname + window.location.search;
+                const currentUrl =
+                    window.location.pathname + window.location.search;
 
                 router.push(
                     `/login?redirect=${encodeURIComponent(currentUrl)}`
@@ -119,28 +126,32 @@ const ProductInformation = ({ product }) => {
 
                 return;
             }
-            if (!response.ok || !result.status) {
-                const validationMessage = result.errors
+
+            if (!response.ok || !result?.status) {
+                const validationMessage = result?.errors
                     ? Object.values(result.errors).flat()[0]
                     : null;
 
                 throw new Error(
                     validationMessage ||
-                    result.message ||
+                    result?.message ||
                     "Unable to add product to cart."
                 );
             }
 
             toast.success("Product added to cart successfully.");
+
+            // Notify other components about cart changes.
             window.dispatchEvent(new Event("cart-updated"));
 
         } catch (error) {
-            toast.error(error.message || "Something went wrong.");
+            toast.error(
+                error.message || "Something went wrong."
+            );
         } finally {
             setIsAddingToCart(false);
         }
     };
-
 
     return (
         <div className="space-y-5">
@@ -159,7 +170,10 @@ const ProductInformation = ({ product }) => {
                 </div>
 
                 <span className="text-sm text-gray-600">
-                    4.5/5 <span className="text-gray-400">(120 Reviews)</span>
+                    4.5/5{" "}
+                    <span className="text-gray-400">
+                        (120 Reviews)
+                    </span>
                 </span>
             </div>
 
@@ -188,7 +202,8 @@ const ProductInformation = ({ product }) => {
 
             {/* Description */}
             <p className="text-sm leading-7 text-gray-500">
-                {product.description || "No product description available."}
+                {product.description ||
+                    "No product description available."}
             </p>
 
             <hr />
@@ -211,8 +226,8 @@ const ProductInformation = ({ product }) => {
                                     setQuantity(1);
                                 }}
                                 className={`rounded-full border px-5 py-2 text-sm ${selectedColor === color
-                                    ? "border-black bg-black text-white"
-                                    : "border-gray-300 text-gray-700"
+                                        ? "border-black bg-black text-white"
+                                        : "border-gray-300 text-gray-700"
                                     }`}
                             >
                                 {color}
@@ -239,8 +254,8 @@ const ProductInformation = ({ product }) => {
                                     setQuantity(1);
                                 }}
                                 className={`rounded-full px-6 py-3 text-sm ${selectedSize === size
-                                    ? "bg-black text-white"
-                                    : "bg-gray-100 text-gray-600"
+                                        ? "bg-black text-white"
+                                        : "bg-gray-100 text-gray-600"
                                     }`}
                             >
                                 {size}
@@ -260,9 +275,11 @@ const ProductInformation = ({ product }) => {
 
                     <button
                         type="button"
-                        onClick={() =>
-                            setQuantity((prev) => Math.max(1, prev - 1))
-                        }
+                        onClick={() => {
+                            setQuantity((prev) =>
+                                Math.max(1, prev - 1)
+                            );
+                        }}
                         disabled={quantity <= 1 || isAddingToCart}
                     >
                         <FontAwesomeIcon icon={faMinus} />
@@ -274,11 +291,11 @@ const ProductInformation = ({ product }) => {
 
                     <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                             setQuantity((prev) =>
                                 Math.min(availableStock, prev + 1)
-                            )
-                        }
+                            );
+                        }}
                         disabled={
                             quantity >= availableStock ||
                             isAddingToCart
@@ -289,7 +306,7 @@ const ProductInformation = ({ product }) => {
 
                 </div>
 
-                {/* Add To Cart Button */}
+                {/* Add To Cart */}
                 <button
                     type="button"
                     onClick={handleAddToCart}
@@ -301,7 +318,11 @@ const ProductInformation = ({ product }) => {
                     className="flex flex-1 items-center justify-center gap-2 rounded-full bg-black px-6 py-4 font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:bg-gray-400"
                 >
                     <FontAwesomeIcon
-                        icon={isAddingToCart ? faSpinner : faShoppingCart}
+                        icon={
+                            isAddingToCart
+                                ? faSpinner
+                                : faShoppingCart
+                        }
                         spin={isAddingToCart}
                     />
 

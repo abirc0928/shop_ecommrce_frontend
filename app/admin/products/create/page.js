@@ -155,7 +155,7 @@ const CreateProductPage = () => {
     }
 
     return (
-        <div className="px-10 py-8">
+        <>
 
             {/* Page Header */}
             <div>
@@ -185,7 +185,7 @@ const CreateProductPage = () => {
                 errors={validationErrors}
             />
 
-        </div>
+        </>
     );
 };
 

@@ -124,7 +124,7 @@ const CreateCategoryPage = () => {
     }
 
     return (
-        <div className="px-10 py-8">
+        <>
 
             {/* Page Header */}
             <div>
@@ -150,7 +150,7 @@ const CreateCategoryPage = () => {
                 loading={loading}
                 errors={validationErrors}
             />
-        </div>
+        </>
     );
 };
 

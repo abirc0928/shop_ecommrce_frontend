@@ -237,291 +237,285 @@ export default function AdminDashboard() {
     return (
         <>
 
-            {/* Main Content */}
-           
+            {/* Dashboard Content */}
+            <main className="space-y-6 ">
 
-                {/* Topbar */}
-       
-
-                {/* Dashboard Content */}
-                <main className="space-y-6 p-4 md:p-8">
-
-                    {/* Page Heading */}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                Dashboard Overview
-                            </h1>
-                            <p className="mt-1 text-sm text-gray-500">
-                                Monitor your store performance and activity.
-                            </p>
-                        </div>
-
-                        <button className="rounded-full bg-black px-5 py-2.5 text-sm font-medium text-white transition hover:bg-black/80">
-                            + Add Product
-                        </button>
+                {/* Page Heading */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h1 className="text-2xl font-bold tracking-tight">
+                            Dashboard Overview
+                        </h1>
+                        <p className="mt-1 text-sm text-gray-500">
+                            Monitor your store performance and activity.
+                        </p>
                     </div>
 
-                    {/* Stats Cards */}
-                    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {stats.map((stat) => (
-                            <div
-                                key={stat.title}
-                                className="rounded-2xl bg-white p-5 shadow-sm"
-                            >
-                                <div className="flex items-center justify-between">
-                                    <p className="text-sm font-medium text-gray-500">
-                                        {stat.title}
-                                    </p>
-                                    <div className="rounded-xl bg-[#F2F0F1] p-2.5">
-                                        <Icon name={stat.icon} size={20} />
-                                    </div>
-                                </div>
+                    <button className="rounded-full bg-black px-5 py-2.5 text-sm font-medium text-white transition hover:bg-black/80">
+                        + Add Product
+                    </button>
+                </div>
 
-                                <div className="mt-5 flex items-end justify-between gap-2">
-                                    <h3 className="text-2xl font-bold tracking-tight md:text-3xl">
-                                        {stat.value}
-                                    </h3>
-                                    <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-green-600">
-                                        <Icon name="arrow" size={13} />
-                                        {stat.change}
-                                    </span>
+                {/* Stats Cards */}
+                <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {stats.map((stat) => (
+                        <div
+                            key={stat.title}
+                            className="rounded-2xl bg-white p-5 shadow-sm"
+                        >
+                            <div className="flex items-center justify-between">
+                                <p className="text-sm font-medium text-gray-500">
+                                    {stat.title}
+                                </p>
+                                <div className="rounded-xl bg-[#F2F0F1] p-2.5">
+                                    <Icon name={stat.icon} size={20} />
                                 </div>
+                            </div>
 
-                                <p className="mt-2 text-xs text-gray-400">
-                                    Compared to last month
+                            <div className="mt-5 flex items-end justify-between gap-2">
+                                <h3 className="text-2xl font-bold tracking-tight md:text-3xl">
+                                    {stat.value}
+                                </h3>
+                                <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-green-600">
+                                    <Icon name="arrow" size={13} />
+                                    {stat.change}
+                                </span>
+                            </div>
+
+                            <p className="mt-2 text-xs text-gray-400">
+                                Compared to last month
+                            </p>
+                        </div>
+                    ))}
+                </section>
+
+                {/* Sales Chart and Order Summary */}
+                <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+
+                    {/* Sales Chart */}
+                    <div className="rounded-2xl bg-white p-5 shadow-sm md:p-6 xl:col-span-2">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 className="text-lg font-bold">
+                                    Sales Overview
+                                </h3>
+                                <p className="mt-1 text-sm text-gray-400">
+                                    Monthly revenue performance
                                 </p>
                             </div>
-                        ))}
-                    </section>
 
-                    {/* Sales Chart and Order Summary */}
-                    <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-
-                        {/* Sales Chart */}
-                        <div className="rounded-2xl bg-white p-5 shadow-sm md:p-6 xl:col-span-2">
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                <div>
-                                    <h3 className="text-lg font-bold">
-                                        Sales Overview
-                                    </h3>
-                                    <p className="mt-1 text-sm text-gray-400">
-                                        Monthly revenue performance
-                                    </p>
-                                </div>
-
-                                <select className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none">
-                                    <option>2026</option>
-                                    <option>2025</option>
-                                </select>
-                            </div>
-
-                            <div className="mt-8 flex h-[230px] gap-3">
-                                <div className="flex flex-col justify-between pb-6 text-xs text-gray-400">
-                                    <span>$10k</span>
-                                    <span>$7.5k</span>
-                                    <span>$5k</span>
-                                    <span>$2.5k</span>
-                                    <span>$0</span>
-                                </div>
-
-                                <div className="relative flex flex-1 items-end justify-between gap-2 border-b border-gray-100 pb-0">
-                                    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between pb-6">
-                                        {[1, 2, 3, 4].map((line) => (
-                                            <div
-                                                key={line}
-                                                className="border-t border-dashed border-gray-100"
-                                            />
-                                        ))}
-                                    </div>
-
-                                    {salesData.map((item) => (
-                                        <div
-                                            key={item.month}
-                                            className="relative z-10 flex h-full flex-1 flex-col items-center justify-end gap-2"
-                                        >
-                                            <div
-                                                className="w-full max-w-[30px] rounded-t-md bg-black transition hover:bg-gray-500"
-                                                style={{ height: `${item.value * 0.78}%` }}
-                                                title={`${item.month}: ${item.value}%`}
-                                            />
-                                            <span className="text-[10px] text-gray-400 md:text-xs">
-                                                {item.month}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
+                            <select className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none">
+                                <option>2026</option>
+                                <option>2025</option>
+                            </select>
                         </div>
 
-                        {/* Order Summary */}
-                        <div className="rounded-2xl bg-white p-5 shadow-sm md:p-6">
-                            <h3 className="text-lg font-bold">
-                                Order Summary
-                            </h3>
-                            <p className="mt-1 text-sm text-gray-400">
-                                Current order status
-                            </p>
-
-                            <div className="mt-8 flex items-center justify-center">
-                                <div className="flex h-44 w-44 items-center justify-center rounded-full border-[18px] border-black relative">
-                                    <div className="absolute inset-[-18px] rounded-full border-[18px] border-transparent border-t-gray-300 border-r-gray-300 rotate-45" />
-                                    <div className="text-center">
-                                        <p className="text-3xl font-bold">2,450</p>
-                                        <p className="text-xs text-gray-400">
-                                            Total Orders
-                                        </p>
-                                    </div>
-                                </div>
+                        <div className="mt-8 flex h-[230px] gap-3">
+                            <div className="flex flex-col justify-between pb-6 text-xs text-gray-400">
+                                <span>$10k</span>
+                                <span>$7.5k</span>
+                                <span>$5k</span>
+                                <span>$2.5k</span>
+                                <span>$0</span>
                             </div>
 
-                            <div className="mt-8 space-y-4">
-                                {[
-                                    { label: "Delivered", value: "1,540", color: "bg-black" },
-                                    { label: "Processing", value: "580", color: "bg-gray-400" },
-                                    { label: "Pending", value: "230", color: "bg-gray-200" },
-                                    { label: "Cancelled", value: "100", color: "bg-red-400" },
-                                ].map((item) => (
+                            <div className="relative flex flex-1 items-end justify-between gap-2 border-b border-gray-100 pb-0">
+                                <div className="pointer-events-none absolute inset-0 flex flex-col justify-between pb-6">
+                                    {[1, 2, 3, 4].map((line) => (
+                                        <div
+                                            key={line}
+                                            className="border-t border-dashed border-gray-100"
+                                        />
+                                    ))}
+                                </div>
+
+                                {salesData.map((item) => (
                                     <div
-                                        key={item.label}
-                                        className="flex items-center justify-between text-sm"
+                                        key={item.month}
+                                        className="relative z-10 flex h-full flex-1 flex-col items-center justify-end gap-2"
                                     >
-                                        <div className="flex items-center gap-2 text-gray-500">
-                                            <span className={`h-2.5 w-2.5 rounded-full ${item.color}`} />
-                                            {item.label}
-                                        </div>
-                                        <span className="font-semibold">
-                                            {item.value}
+                                        <div
+                                            className="w-full max-w-[30px] rounded-t-md bg-black transition hover:bg-gray-500"
+                                            style={{ height: `${item.value * 0.78}%` }}
+                                            title={`${item.month}: ${item.value}%`}
+                                        />
+                                        <span className="text-[10px] text-gray-400 md:text-xs">
+                                            {item.month}
                                         </span>
                                     </div>
                                 ))}
                             </div>
                         </div>
-                    </section>
+                    </div>
 
-                    {/* Recent Orders */}
-                    <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
-                        <div className="flex flex-wrap items-center justify-between gap-3 p-5 md:p-6">
-                            <div>
-                                <h3 className="text-lg font-bold">
-                                    Recent Orders
-                                </h3>
-                                <p className="mt-1 text-sm text-gray-400">
-                                    Latest customer orders
-                                </p>
+                    {/* Order Summary */}
+                    <div className="rounded-2xl bg-white p-5 shadow-sm md:p-6">
+                        <h3 className="text-lg font-bold">
+                            Order Summary
+                        </h3>
+                        <p className="mt-1 text-sm text-gray-400">
+                            Current order status
+                        </p>
+
+                        <div className="mt-8 flex items-center justify-center">
+                            <div className="flex h-44 w-44 items-center justify-center rounded-full border-[18px] border-black relative">
+                                <div className="absolute inset-[-18px] rounded-full border-[18px] border-transparent border-t-gray-300 border-r-gray-300 rotate-45" />
+                                <div className="text-center">
+                                    <p className="text-3xl font-bold">2,450</p>
+                                    <p className="text-xs text-gray-400">
+                                        Total Orders
+                                    </p>
+                                </div>
                             </div>
-
-                            <button className="text-sm font-semibold underline underline-offset-4">
-                                View All
-                            </button>
                         </div>
 
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[750px] text-left">
-                                <thead className="bg-[#F9F9F9] text-xs uppercase tracking-wide text-gray-400">
-                                    <tr>
-                                        <th className="px-6 py-4 font-medium">Order ID</th>
-                                        <th className="px-6 py-4 font-medium">Customer</th>
-                                        <th className="px-6 py-4 font-medium">Date</th>
-                                        <th className="px-6 py-4 font-medium">Amount</th>
-                                        <th className="px-6 py-4 font-medium">Status</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody className="divide-y divide-gray-100">
-                                    {orders.map((order) => (
-                                        <tr
-                                            key={order.id}
-                                            className="transition hover:bg-gray-50"
-                                        >
-                                            <td className="px-6 py-4 text-sm font-semibold">
-                                                {order.id}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <p className="text-sm font-medium">
-                                                    {order.customer}
-                                                </p>
-                                                <p className="mt-1 text-xs text-gray-400">
-                                                    {order.email}
-                                                </p>
-                                            </td>
-                                            <td className="px-6 py-4 text-sm text-gray-500">
-                                                {order.date}
-                                            </td>
-                                            <td className="px-6 py-4 text-sm font-semibold">
-                                                {order.amount}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <StatusBadge status={order.status} />
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-
-                    {/* Top Selling Products */}
-                    <section className="rounded-2xl bg-white p-5 shadow-sm md:p-6">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <h3 className="text-lg font-bold">
-                                    Top Selling Products
-                                </h3>
-                                <p className="mt-1 text-sm text-gray-400">
-                                    Your most popular products
-                                </p>
-                            </div>
-
-                            <button className="text-sm font-semibold underline underline-offset-4">
-                                View All
-                            </button>
-                        </div>
-
-                        <div className="mt-6 space-y-4">
-                            {products.map((product, index) => (
+                        <div className="mt-8 space-y-4">
+                            {[
+                                { label: "Delivered", value: "1,540", color: "bg-black" },
+                                { label: "Processing", value: "580", color: "bg-gray-400" },
+                                { label: "Pending", value: "230", color: "bg-gray-200" },
+                                { label: "Cancelled", value: "100", color: "bg-red-400" },
+                            ].map((item) => (
                                 <div
-                                    key={product.name}
-                                    className="flex flex-wrap items-center gap-4 border-b border-gray-100 pb-4 last:border-0 last:pb-0"
+                                    key={item.label}
+                                    className="flex items-center justify-between text-sm"
                                 >
-                                    <span className="w-5 text-sm font-semibold text-gray-400">
-                                        0{index + 1}
+                                    <div className="flex items-center gap-2 text-gray-500">
+                                        <span className={`h-2.5 w-2.5 rounded-full ${item.color}`} />
+                                        {item.label}
+                                    </div>
+                                    <span className="font-semibold">
+                                        {item.value}
                                     </span>
-
-                                    <img
-                                        src={product.image}
-                                        alt={product.name}
-                                        className="h-14 w-14 rounded-xl object-cover"
-                                    />
-
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold">
-                                            {product.name}
-                                        </p>
-                                        <p className="mt-1 text-xs text-gray-400">
-                                            {product.category}
-                                        </p>
-                                    </div>
-
-                                    <div className="text-right">
-                                        <p className="text-sm font-bold">
-                                            {product.price}
-                                        </p>
-                                        <p className="mt-1 text-xs text-gray-400">
-                                            {product.sold} sold
-                                        </p>
-                                    </div>
                                 </div>
                             ))}
                         </div>
-                    </section>
+                    </div>
+                </section>
 
-                    <footer className="pb-4 pt-2 text-center text-xs text-gray-400">
-                        © 2026 SHOP.CO Admin Panel. All rights reserved.
-                    </footer>
+                {/* Recent Orders */}
+                <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-5 md:p-6">
+                        <div>
+                            <h3 className="text-lg font-bold">
+                                Recent Orders
+                            </h3>
+                            <p className="mt-1 text-sm text-gray-400">
+                                Latest customer orders
+                            </p>
+                        </div>
 
-                </main>
-            
+                        <button className="text-sm font-semibold underline underline-offset-4">
+                            View All
+                        </button>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[750px] text-left">
+                            <thead className="bg-[#F9F9F9] text-xs uppercase tracking-wide text-gray-400">
+                                <tr>
+                                    <th className="px-6 py-4 font-medium">Order ID</th>
+                                    <th className="px-6 py-4 font-medium">Customer</th>
+                                    <th className="px-6 py-4 font-medium">Date</th>
+                                    <th className="px-6 py-4 font-medium">Amount</th>
+                                    <th className="px-6 py-4 font-medium">Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody className="divide-y divide-gray-100">
+                                {orders.map((order) => (
+                                    <tr
+                                        key={order.id}
+                                        className="transition hover:bg-gray-50"
+                                    >
+                                        <td className="px-6 py-4 text-sm font-semibold">
+                                            {order.id}
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <p className="text-sm font-medium">
+                                                {order.customer}
+                                            </p>
+                                            <p className="mt-1 text-xs text-gray-400">
+                                                {order.email}
+                                            </p>
+                                        </td>
+                                        <td className="px-6 py-4 text-sm text-gray-500">
+                                            {order.date}
+                                        </td>
+                                        <td className="px-6 py-4 text-sm font-semibold">
+                                            {order.amount}
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <StatusBadge status={order.status} />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                {/* Top Selling Products */}
+                <section className="rounded-2xl bg-white p-5 shadow-sm md:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 className="text-lg font-bold">
+                                Top Selling Products
+                            </h3>
+                            <p className="mt-1 text-sm text-gray-400">
+                                Your most popular products
+                            </p>
+                        </div>
+
+                        <button className="text-sm font-semibold underline underline-offset-4">
+                            View All
+                        </button>
+                    </div>
+
+                    <div className="mt-6 space-y-4">
+                        {products.map((product, index) => (
+                            <div
+                                key={product.name}
+                                className="flex flex-wrap items-center gap-4 border-b border-gray-100 pb-4 last:border-0 last:pb-0"
+                            >
+                                <span className="w-5 text-sm font-semibold text-gray-400">
+                                    0{index + 1}
+                                </span>
+
+                                <img
+                                    src={product.image}
+                                    alt={product.name}
+                                    className="h-14 w-14 rounded-xl object-cover"
+                                />
+
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-semibold">
+                                        {product.name}
+                                    </p>
+                                    <p className="mt-1 text-xs text-gray-400">
+                                        {product.category}
+                                    </p>
+                                </div>
+
+                                <div className="text-right">
+                                    <p className="text-sm font-bold">
+                                        {product.price}
+                                    </p>
+                                    <p className="mt-1 text-xs text-gray-400">
+                                        {product.sold} sold
+                                    </p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+                <footer className="pb-4 pt-2 text-center text-xs text-gray-400">
+                    © 2026 SHOP.CO Admin Panel. All rights reserved.
+                </footer>
+
+            </main>
+
         </>
     );
 }

@@ -10,7 +10,7 @@ import ProductDetailsContent from "@/components/admin/products/ProductDetailsCon
 const ProductDetailsPage = async ({ params }) => {
 
     const { slug } = params;
-    
+
     let product;
 
     try {
@@ -49,9 +49,7 @@ const ProductDetailsPage = async ({ params }) => {
     }
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8">
-            <ProductDetailsContent product={product} />
-        </div>
+        <ProductDetailsContent product={product} />
     )
 };
 

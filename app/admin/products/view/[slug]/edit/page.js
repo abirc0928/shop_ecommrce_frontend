@@ -186,7 +186,7 @@ const EditProductPage = () => {
     }
 
     return (
-        <div className="px-10 py-8">
+        <>
             <div className="mb-6">
                 <h1 className="text-2xl font-bold text-gray-900">
                     Edit Product
@@ -204,7 +204,7 @@ const EditProductPage = () => {
                 loading={loading}
                 errors={validationErrors}
             />
-        </div>
+        </>
     );
 };
 

@@ -1,4 +1,5 @@
 
+import Link from "next/link";
 import CartCoupon from "./CartCoupon";
 
 const CartSummary = ({
@@ -92,18 +93,13 @@ const CartSummary = ({
             </div>
 
             {/* Checkout Button */}
-            <button
-                type="button"
-                disabled
-                className="mt-7 flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-full bg-gray-400 px-6 py-4 text-sm font-semibold text-white"
+            <Link
+                href="/checkout"
+                className="mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-black px-6 py-4 text-sm font-semibold text-white transition hover:bg-gray-800"
             >
                 Go to Checkout
                 <span>→</span>
-            </button>
-
-            <p className="mt-4 text-center text-xs text-gray-400">
-                Checkout functionality will be connected next.
-            </p>
+            </Link>
 
         </aside>
     );
